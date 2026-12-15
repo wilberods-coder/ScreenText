@@ -64,8 +64,32 @@ Invoke-BuildTool (Join-Path $WixBin 'candle.exe') @(
 Invoke-BuildTool (Join-Path $WixBin 'light.exe') @('-nologo', '-out', $msi, $object)
 
 $setup = Join-Path $Destination 'Setup.exe'
-$arguments = $common + @("/out:$setup", "/resource:$msi,ScreenText.msi",
-    ('/win32manifest:' + (Join-Path $installerFolder 'Setup.manifest')), (Join-Path $installerFolder 'Setup.cs'))
+$payload = Join-Path $installerFolder 'Payload'
+$payloadLive = Join-Path $payload 'live'
+$payloadFiles = @(
+    @{ Source = Join-Path $payload 'payload.ps1'; Resource = 'Payload.ps1' },
+    @{ Source = Join-Path $payloadLive 'entry.conf'; Resource = 'LiveEntry' },
+    @{ Source = Join-Path $payloadLive 'auto.sh'; Resource = 'LiveAuto.sh' },
+    @{ Source = Join-Path $payloadLive 'plan.py'; Resource = 'LivePlan.py' }
+)
+foreach ($item in $payloadFiles) {
+    if (-not (Test-Path -LiteralPath $item.Source)) {
+        throw "Missing payload file $($item.Source)."
+    }
+}
+# The live files must reach Linux with LF line endings.
+foreach ($text in @($payloadFiles[1].Source, $payloadFiles[2].Source, $payloadFiles[3].Source)) {
+    $data = [IO.File]::ReadAllText($text)
+    [IO.File]::WriteAllText($text, ($data -replace "`r`n", "`n"), [Text.UTF8Encoding]::new($false))
+}
+# Windows PowerShell needs the byte order mark to read the Cyrillic log lines back.
+$payloadFile = $payloadFiles[0].Source
+$payloadText = [IO.File]::ReadAllText($payloadFile)
+[IO.File]::WriteAllText($payloadFile, $payloadText, [Text.UTF8Encoding]::new($true))
+$resources = @('/resource:' + $msi + ',ScreenText.msi') +
+    @(foreach ($item in $payloadFiles) { '/resource:' + $item.Source + ',' + $item.Resource })
+$arguments = $common + @("/out:$setup") + $resources +
+    @(('/win32manifest:' + (Join-Path $installerFolder 'Setup.manifest')), (Join-Path $installerFolder 'Setup.cs'))
 Invoke-BuildTool $compiler $arguments
 
 Write-Output "Portable: $app"

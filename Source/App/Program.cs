@@ -6,8 +6,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Текст с экрана")]
 [assembly: AssemblyProduct("Текст с экрана")]
 [assembly: AssemblyDescription("Распознавание и копирование текста с экрана")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
 
 namespace ScreenText
 {

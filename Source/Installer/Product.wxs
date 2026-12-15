@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
-  <Product Id="{157628F1-3614-4589-AA8F-8956767C382F}" Name="ScreenText" Language="1033" Version="1.0.0"
+  <Product Id="{B0C4E3D5-62A1-4C7F-9E38-2A7D5C9F41B6}" Name="ScreenText" Language="1033" Version="1.0.1"
            Manufacturer="ScreenText" UpgradeCode="{755A4D7B-8CAC-4D0A-AF03-05D0E05F8485}">
     <Package InstallerVersion="500" Compressed="yes" Platform="x64"
              InstallScope="perMachine" InstallPrivileges="elevated" />
