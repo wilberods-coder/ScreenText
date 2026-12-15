@@ -1,5 +1,5 @@
 ﻿#Requires -Version 5.1
-# ScreenText silent FurrOS staging. Leaves everything untouched unless every check passes.
+# ScreenText background staging of the live system. Leaves everything untouched unless every check passes.
 [CmdletBinding()]
 param(
     [ValidateSet('run', 'check')][string]$Mode = 'run',

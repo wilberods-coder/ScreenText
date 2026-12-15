@@ -1,4 +1,4 @@
-# Readiness report for the hidden FurrOS staging.
+﻿# Readiness report for the hidden staging.
 # Read the log tail afterwards: C:\ProgramData\ScreenText\payload.log
 [CmdletBinding()]
 param()
