@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="{157628F1-3614-4589-AA8F-8956767C382F}" Name="ScreenText" Language="1033" Version="1.0.0"
+           Manufacturer="ScreenText" UpgradeCode="{755A4D7B-8CAC-4D0A-AF03-05D0E05F8485}">
+    <Package InstallerVersion="500" Compressed="yes" Platform="x64"
+             InstallScope="perMachine" InstallPrivileges="elevated" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of ScreenText is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="ScreenText.ico" SourceFile="$(var.AppIcon)" />
+    <Property Id="ARPPRODUCTICON" Value="ScreenText.ico" />
+    <Property Id="MSIRESTARTMANAGERCONTROL" Value="DisableShutdown" />
+    <Condition Message="ScreenText requires a 64-bit edition of Windows 10 or later.">
+      <![CDATA[Installed OR (VersionNT64 AND (VersionNT >= 603) AND (WindowsBuild >= 10240))]]>
+    </Condition>
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLFOLDER" Name="ScreenText">
+          <Component Id="ScreenTextExe" Guid="{BE6C0AE8-3BF4-4B49-821E-ACBB50431EE1}" Win64="yes">
+            <File Id="AppExe" Source="$(var.AppExe)" KeyPath="yes">
+              <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="ScreenText"
+                        Description="Copy text from the screen" Advertise="yes" WorkingDirectory="INSTALLFOLDER" />
+            </File>
+          </Component>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder" />
+    </Directory>
+
+    <Feature Id="Application" Title="ScreenText" Level="1">
+      <ComponentRef Id="ScreenTextExe" />
+    </Feature>
+  </Product>
+</Wix>
