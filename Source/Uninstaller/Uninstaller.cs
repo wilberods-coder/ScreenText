@@ -235,7 +235,7 @@ internal static class Program
         long size = 0;
         foreach (Part part in plan.Linux) size += part.Size;
         if (plan.Linux.Count > 0)
-            text.AppendLine("• разделы Linux: " + plan.Linux.Count + " шт., " +
+            text.AppendLine("• разделы второй системы: " + plan.Linux.Count + " шт., " +
                             Math.Round(size / 1073741824.0, 1) + " ГБ");
         if (plan.Boot != null) text.AppendLine("• служебный раздел загрузчика, 340 МБ");
         if (plan.Entries.Count > 0) text.AppendLine("• записей загрузки в UEFI: " + plan.Entries.Count);
@@ -267,7 +267,7 @@ internal static class Program
             if (plan.Entries.Count > 0) report("Записи загрузки удалены");
 
             foreach (Part part in plan.Linux) DeletePartition(plan.Disk, part);
-            if (plan.Linux.Count > 0) report("Разделы Linux удалены");
+            if (plan.Linux.Count > 0) report("Разделы удалены");
             if (plan.Boot != null)
             {
                 DeletePartition(plan.Disk, plan.Boot);
@@ -361,7 +361,7 @@ internal sealed class Window : Form
 
     public Window()
     {
-        Text = "Удаление Linux";
+        Text = "Удаление ScreenText";
         ClientSize = new System.Drawing.Size(560, 340);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
@@ -370,7 +370,7 @@ internal sealed class Window : Form
 
         Label title = new Label
         {
-            Text = "Удалить Linux и вернуть загрузку Windows?",
+            Text = "Удалить вторую систему и вернуть загрузку Windows?",
             Font = new System.Drawing.Font("Segoe UI", 13f, System.Drawing.FontStyle.Bold),
             AutoSize = false,
             Bounds = new System.Drawing.Rectangle(20, 16, 520, 30)
@@ -400,7 +400,7 @@ internal sealed class Window : Form
         {
             plan = Program.Inspect();
             body.Text = "Будет удалено:\r\n\r\n" + Program.Describe(plan) +
-                        "\r\nФайлы внутри Linux будут потеряны безвозвратно.";
+                        "\r\nФайлы внутри второй системы будут потеряны безвозвратно.";
             go.Enabled = plan.Any;
             state.Text = plan.Any ? "Windows и его разделы не затрагиваются." : string.Empty;
         }
@@ -413,7 +413,7 @@ internal sealed class Window : Form
     private void Delete(object sender, EventArgs e)
     {
         if (MessageBox.Show("Удалить перечисленное? Отменить будет нельзя.",
-                "Удаление Linux", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                "Удаление ScreenText", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
             return;
 
         go.Enabled = false;
