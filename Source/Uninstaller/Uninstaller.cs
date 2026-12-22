@@ -1,11 +1,11 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyTitle("Удаление Linux")]
+[assembly: System.Reflection.AssemblyTitle("Удаление ScreenText")]
 [assembly: System.Reflection.AssemblyProduct("ScreenText")]
 [assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
 [assembly: System.Reflection.AssemblyFileVersion("1.0.0.0")]

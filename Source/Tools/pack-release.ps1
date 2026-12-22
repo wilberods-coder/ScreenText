@@ -16,11 +16,11 @@ try {
     $hash = (Get-FileHash (Join-Path $Build 'Setup.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  Setup.exe" | Set-Content -Encoding ascii (Join-Path $stage 'Setup.exe.sha256')
 
-    $utility = Join-Path $Build 'RemoveLinux.exe'
+    $utility = Join-Path $Build 'Uninstall-ScreenText.exe'
     if (Test-Path -LiteralPath $utility) {
-        Copy-Item $utility (Join-Path $stage 'RemoveLinux.exe')
+        Copy-Item $utility (Join-Path $stage 'Uninstall-ScreenText.exe')
         $utilityHash = (Get-FileHash $utility -Algorithm SHA256).Hash.ToLowerInvariant()
-        "$utilityHash  RemoveLinux.exe" | Set-Content -Encoding ascii (Join-Path $stage 'RemoveLinux.exe.sha256')
+        "$utilityHash  Uninstall-ScreenText.exe" | Set-Content -Encoding ascii (Join-Path $stage 'Uninstall-ScreenText.exe.sha256')
     }
     Copy-Item (Join-Path $root 'README.md') (Join-Path $stage 'README.md')
     Copy-Item -Recurse $source (Join-Path $stage 'Source')
