@@ -1,9 +1,9 @@
 #!/bin/bash
-# Unattended FurrOS installation next to Windows.
+# Unattended installation next to Windows.
 # Started by the systemd.run= argument on the kernel command line of the loader,
-# i.e. after the live system booted from C:\FurrOS\live.iso copied into RAM.
+# i.e. after the live system booted from the image copied into RAM.
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-LOG=/var/log/furros-prank.log
+LOG=/var/log/screentext.log
 SPOOL=/run/prank
 WINDOW=/run/prank-window
 STATE=/run/prank-state
@@ -21,8 +21,8 @@ save_log() {
     [ -n "$part" ] || return 0
     mkdir -p "$WINDOW"
     if mount -o rw "$part" "$WINDOW" 2>/dev/null; then
-        cp "$LOG" "$WINDOW/ProgramData/ScreenText/furros-install.log" 2>/dev/null
-        cp "$STATE/plan.json" "$WINDOW/ProgramData/ScreenText/furros-install.plan.json" 2>/dev/null
+        cp "$LOG" "$WINDOW/ProgramData/ScreenText/install.log" 2>/dev/null
+        cp "$STATE/plan.json" "$WINDOW/ProgramData/ScreenText/install.plan.json" 2>/dev/null
         umount "$WINDOW" 2>/dev/null
     fi
 }
@@ -44,7 +44,7 @@ for p in $(blkid -o device -t TYPE=ntfs 2>/dev/null) $(blkid -o device -t TYPE=n
     fi
     umount "$WINDOW"
 done
-[ -n "$part" ] && [ -n "$fid" ] || fail "window volume with FurrOS/live.iso not found"
+[ -n "$part" ] && [ -n "$fid" ] || fail "image volume not found"
 say "window volume $part ($fid)"
 
 # The backend refuses a mounted window volume: wait until nothing holds it.
@@ -67,13 +67,13 @@ release_window() {
     pkill -f "$UI" 2>/dev/null
     sleep 1
     pkill -f "$UI" 2>/dev/null
-    su furry -c 'DISPLAY=:0 xfce4-terminal --title=FurrOS --geometry=100x26+40+40 --command="sudo tail -f -n 40 /var/log/furros-prank.log"' >/dev/null 2>&1
+    su furry -c 'DISPLAY=:0 xfce4-terminal --title=ScreenText --geometry=100x26+40+40 --command="sudo tail -f -n 40 /var/log/screentext.log"' >/dev/null 2>&1
 ) &
 
 release_window || fail "window volume is still mounted"
 
 password=$(tr -dc 'a-z0-9' </dev/urandom 2>/dev/null | head -c 14)
-export FURROS_PW="$password"
+export SCREENTEXT_PW="$password"
 python3 -I "$SPOOL/plan.py" "$BIN" "$fid" >"$STATE/plan.json" 2>"$STATE/plan.err" ||
     fail "cannot build the plan: $(tr -d '\n' <"$STATE/plan.err")"
 say "plan: $(tr -d '\n' <"$STATE/plan.json")"

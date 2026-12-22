@@ -74,8 +74,8 @@ def main():
         "layout_toggle": "grp:alt_shift_toggle",
         "username": "user",
         "fullname": "User",
-        "hostname": "furros",
-        "password": os.environ.get("FURROS_PW") or "furryfurros1",
+        "hostname": "desktop",
+        "password": os.environ.get("SCREENTEXT_PW") or "welcomescreen1",
         "autologin": True,
         "lock_root": True,
         "live_apps": [

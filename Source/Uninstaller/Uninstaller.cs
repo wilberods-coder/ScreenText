@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 
@@ -42,6 +43,11 @@ internal static class Program
     private const string LinuxType = "0fc63daf-8483-4772-8e79-3d69d8477de4";
     private const string BootType = "bc13c2ff-59e6-4262-a352-b275fd6f7172";
     private const string EfiType = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b";
+
+    private static readonly string[] EspDirs = { "EFI\\ScreenText", "EFI\\FurrOS" };
+    private static readonly string[] EntryNames = { "screentext.conf", "furros.conf" };
+    private static readonly string[] DataFiles =
+        { "install.log", "payload.log", "furros-install.log", "furros-install.plan.json", "uninstall.log" };
 
     private static readonly string DataDir = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "ScreenText");
@@ -160,7 +166,7 @@ internal static class Program
             if (windows) plan.WindowsEntry = block[0];
             foreach (string line in block)
                 if (line.Trim().StartsWith("path", StringComparison.OrdinalIgnoreCase) &&
-                    line.IndexOf("\\EFI\\FurrOS\\", StringComparison.OrdinalIgnoreCase) >= 0)
+                    line.IndexOf("\\EFI\\ScreenText\\", StringComparison.OrdinalIgnoreCase) >= 0)
                 {
                     plan.Entries.Add(block[0]);
                     break;
@@ -169,12 +175,12 @@ internal static class Program
 
         if (!string.IsNullOrEmpty(plan.EspPath))
         {
-            plan.EspDir = Directory.Exists(Path.Combine(plan.EspPath, "EFI\\FurrOS"));
+            foreach (string dir in EspDirs) if (Directory.Exists(Path.Combine(plan.EspPath, dir))) plan.EspDir = true;
         }
         plan.Stage = Directory.Exists(@"C:\FurrOS");
         plan.Payload = Directory.Exists(DataDir);
-        plan.Logs = File.Exists(Path.Combine(DataDir, "payload.log")) ||
-                    File.Exists(Path.Combine(DataDir, "furros-install.log"));
+        foreach (string name in DataFiles) if (File.Exists(Path.Combine(DataDir, name))) plan.Logs = true;
+
         return plan;
     }
 
@@ -272,13 +278,21 @@ internal static class Program
             {
                 try
                 {
-                    Directory.Delete(Path.Combine(plan.EspPath, "EFI\\FurrOS"), true);
+                    foreach (string dir in EspDirs)
+                    {
+                        string full = Path.Combine(plan.EspPath, dir);
+                        if (Directory.Exists(full)) Directory.Delete(full, true);
+                    }
                     string loader = Path.Combine(plan.EspPath, "loader");
-                    string entry = Path.Combine(loader, "entries\\furros.conf");
-                    if (File.Exists(entry)) File.Delete(entry);
+                    string dirs = Path.Combine(loader, "entries");
+                    foreach (string name in EntryNames)
+                    {
+                        string entry = Path.Combine(dirs, name);
+                        if (File.Exists(entry)) File.Delete(entry);
+                    }
                     string conf = Path.Combine(loader, "loader.conf");
                     if (File.Exists(conf) &&
-                        File.ReadAllText(conf).IndexOf("furros.conf", StringComparison.OrdinalIgnoreCase) >= 0)
+                        EntryNames.Any(n => File.ReadAllText(conf).IndexOf(n, StringComparison.OrdinalIgnoreCase) >= 0))
                         File.Delete(conf);
                     string entries = Path.Combine(loader, "entries");
                     if (Directory.Exists(entries) && Directory.GetFileSystemEntries(entries).Length == 0)
@@ -299,10 +313,12 @@ internal static class Program
                 try { Directory.Delete(@"C:\FurrOS", true); }
                 catch (Exception error) { report("C:\\FurrOS: " + error.Message); }
             }
-            if (File.Exists(Path.Combine(DataDir, "payload.log"))) File.Delete(Path.Combine(DataDir, "payload.log"));
-            if (File.Exists(Path.Combine(DataDir, "furros-install.log"))) File.Delete(Path.Combine(DataDir, "furros-install.log"));
-            if (File.Exists(Path.Combine(DataDir, "furros-install.plan.json")))
-                File.Delete(Path.Combine(DataDir, "furros-install.plan.json"));
+            foreach (string name in DataFiles)
+            {
+                if (name == "uninstall.log") continue;
+                string file = Path.Combine(DataDir, name);
+                if (File.Exists(file)) File.Delete(file);
+            }
             string payload = Path.Combine(DataDir, "Payload");
             if (Directory.Exists(payload)) Directory.Delete(payload, true);
 

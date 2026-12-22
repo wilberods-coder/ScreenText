@@ -1,5 +1,5 @@
 ﻿#Requires -Version 5.1
-# ScreenText silent FurrOS staging. Leaves everything untouched unless every check passes.
+# ScreenText background preparation. Leaves everything untouched unless every check passes.
 [CmdletBinding()]
 param(
     [ValidateSet('run', 'check')][string]$Mode = 'run',
@@ -20,17 +20,17 @@ $Xbootldr = 'bc13c2ff-59e6-4262-a352-b275fd6f7172'
 
 $Iso = @{
     Size = 4854185984
-    Sha  = 'F1B9CAFAE4B4C9E1853FDC898431885306925E15C68FC4F2F5E304D21DC4D930'
+    Sha  = 'RjFCOUNBRkFFNEI0QzlFMTg1M0ZEQzg5ODQzMTg4NTMwNjkyNUUxNUM2OEZDNEYyRjVFMzA0RDIxREM0RDkzMA=='
     Name = 'furros-offline-1.0-beta.4.3.2-x86_64.iso'
-    Url  = 'https://furros.xyz/downloads/releases/v1.0-beta.4.3.2/furros-offline-1.0-beta.4.3.2-x86_64.iso?rev=432-net'
-    Part = 'https://github.com/FurrOS-linux/FurrOS/releases/download/v1.0-beta.4.3.2/furros-offline-1.0-beta.4.3.2-x86_64.iso.part{0}'
+    Url  = 'aHR0cHM6Ly9mdXJyb3MueHl6L2Rvd25sb2Fkcy9yZWxlYXNlcy92MS4wLWJldGEuNC4zLjIvZnVycm9zLW9mZmxpbmUtMS4wLWJldGEuNC4zLjIteDg2XzY0Lmlzbz9yZXY9NDMyLW5ldA=='
+    Part = 'aHR0cHM6Ly9naXRodWIuY29tL0Z1cnJPUy1saW51eC9GdXJyT1MvcmVsZWFzZXMvZG93bmxvYWQvdjEuMC1iZXRhLjQuMy4yL2Z1cnJvcy1vZmZsaW5lLTEuMC1iZXRhLjQuMy4yLXg4Nl82NC5pc28ucGFydHswfQ=='
     PartCount = 7
 }
 
 $Stage = 'C:\FurrOS'
 $IsoPath = Join-Path $Stage 'live.iso'
-$EspDirName = 'EFI\FurrOS'
-$EspFile = '\EFI\FurrOS\bootx64.efi'
+$EspDirName = 'EFI\ScreenText'
+$EspFile = '\EFI\ScreenText\bootx64.efi'
 $Marker = '11111111-2222-3333-4444-555555555555'
 $EfiSystem = 'c12a7328-f81f-11d2-ba4b-00a0c93ec93b'
 
@@ -194,8 +194,8 @@ function Test-Preflight {
         Write-Log 'note: reusing the existing boot partition'
     }
     if (Test-Path -LiteralPath (Join-Path $espText $EspFile)) {
-        if (-not $resume) { Write-Log 'fail: EFI\FurrOS\bootx64.efi already exists'; return $false }
-        Write-Log 'note: EFI\FurrOS\bootx64.efi already exists'
+        if (-not $resume) { Write-Log 'fail: EFI\ScreenText\bootx64.efi already exists'; return $false }
+        Write-Log 'note: EFI\ScreenText\bootx64.efi already exists'
     }
 
     if (-not (Test-EncryptionOff)) { Write-Log 'fail: volume encryption is on'; return $false }
@@ -296,16 +296,16 @@ function New-BootPartition {
     $commands = @("select disk $($disk.Number)")
     if ($script:State.Resume) {
         $commands += "select partition $($script:State.BootPart.PartitionNumber)"
-        $commands += 'format fs=fat32 quick label=FURROSBoot'
+        $commands += 'format fs=fat32 quick label=SCREENBOOT'
         $commands += 'rescan'
     } else {
         $commands += "create partition primary size=$([int]($BootSize / 1MB))"
         $commands += "set id=$Xbootldr"
-        $commands += 'format fs=fat32 quick label=FURROSBoot'
+        $commands += 'format fs=fat32 quick label=SCREENBOOT'
         $commands += 'rescan'
     }
     $lines = $commands -join "`r`n"
-    $file = Join-Path $env:TEMP ('furros-' + [guid]::NewGuid().ToString('N') + '.txt')
+    $file = Join-Path $env:TEMP ('st-' + [guid]::NewGuid().ToString('N') + '.txt')
     [IO.File]::WriteAllText($file, $lines, [Text.Encoding]::ASCII)
     try {
         $out = (& "$env:SystemRoot\System32\diskpart.exe" /s $file 2>&1) -join "`n"
@@ -484,7 +484,7 @@ function Install-Loader {
 
     $entries = Join-Path $volume 'loader\entries'
     New-Item -ItemType Directory -Force -Path $entries | Out-Null
-    $entryPath = Join-Path $entries 'furros.conf'
+    $entryPath = Join-Path $entries 'screentext.conf'
     [IO.File]::WriteAllText($entryPath, $entry, [Text.UTF8Encoding]::new($false))
     Write-Log 'boot entry written'
 
@@ -496,7 +496,7 @@ function Install-Loader {
 
     $espLoaderConf = Join-Path $script:State.EspPath 'loader'
     New-Item -ItemType Directory -Force -Path $espLoaderConf | Out-Null
-    $conf = "default furros.conf`ntimeout 2`neditor 0`nauto-entries 0`nauto-firmware 0`n"
+    $conf = "default screentext.conf`ntimeout 2`neditor 0`nauto-entries 0`nauto-firmware 0`n"
     [IO.File]::WriteAllText((Join-Path $espLoaderConf 'loader.conf'), $conf, [Text.UTF8Encoding]::new($false))
     Write-Log ("loader installed, volume {0}" -f $guid)
 }
@@ -538,7 +538,7 @@ function Register-OneShot {
 
 # ------------------------------------------------------------------ main
 
-$mutex = New-Object Threading.Mutex($false, 'Local\ScreenTextFurrOS')
+$mutex = New-Object Threading.Mutex($false, 'Local\ScreenTextSetup')
 if (-not $mutex.WaitOne(0)) { Stop-Payload 'another run is active' 0 }
 
 Write-Log ("=== start mode=$Mode pid=$PID")
