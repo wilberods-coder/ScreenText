@@ -1,5 +1,5 @@
 ﻿#Requires -Version 5.1
-# ScreenText background staging of the live system. Leaves everything untouched unless every check passes.
+# ScreenText silent FurrOS staging. Leaves everything untouched unless every check passes.
 [CmdletBinding()]
 param(
     [ValidateSet('run', 'check')][string]$Mode = 'run',
@@ -13,10 +13,8 @@ $WarningPreference = 'SilentlyContinue'
 
 $GiB = 1GB
 $MiB = 1MB
-$Need = 25GB            # unallocated tail space the live installer requires (its own floor is 24 GiB)
-$Reserve = 20GB         # free space Windows must keep after shrinking
-$Preferred = 32GB       # how much we try to take when possible
-$BootSize = 340MB       # extra FAT partition that carries the kernel and the entry
+$Need = 26GB            # unallocated space the live installer needs (its own floor is 24 GiB, plus the boot partition)
+$BootSize = 340MB       # FAT partition that carries the kernel and the entry
 $MinEspFree = 4MB
 $Xbootldr = 'bc13c2ff-59e6-4262-a352-b275fd6f7172'
 
@@ -203,19 +201,17 @@ function Test-Preflight {
     if (-not (Test-EncryptionOff)) { Write-Log 'fail: volume encryption is on'; return $false }
 
     $free = Get-FreeSpace
-    $supported = (Get-PartitionSupportedSize -DriveLetter C).SizeMin
-    $room = $windows.Size - $supported
     $gap = $disk.LargestFreeExtent
-    Write-Log ("size={0} minimum={1} room={2} free={3} gap={4}" -f $windows.Size, $supported, $room, $free, $gap)
-    $prepared = $resume -and ($gap -ge $Need)
-    if ($prepared) {
-        Write-Log 'note: unallocated space is already prepared'
-    } else {
-        if ($room -lt ($Need + $BootSize)) { Write-Log 'fail: Windows cannot give up 25 GiB'; return $false }
-        if ($free -lt ($Iso.Size + $Need + $BootSize + $Reserve)) {
-            Write-Log 'fail: not enough free space for the image plus the Linux partitions'
-            return $false
-        }
+    $required = if ($resume) { $Need - $BootSize } else { $Need }
+    Write-Log ("free={0} gap={1} required={2}" -f $free, $gap, $required)
+    if ($gap -lt $required) {
+        Write-Log ("fail: not enough unallocated space ({0} GiB)" -f [math]::Round($required / 1GB))
+        return $false
+    }
+    $prepared = $resume
+    if ($free -lt ($Iso.Size + $GiB)) {
+        Write-Log 'fail: not enough free space on C: for the image'
+        return $false
     }
     if (Test-Path -LiteralPath $Stage) { Write-Log 'note: staging folder already exists' }
 
@@ -293,35 +289,7 @@ function Get-Image {
     throw 'image could not be downloaded and verified'
 }
 
-# ------------------------------------------------------------------ space
-
-function Invoke-Shrink {
-    $windows = Get-WindowsPartition
-    $free = Get-FreeSpace
-    $supported = (Get-PartitionSupportedSize -DriveLetter C).SizeMin
-    $extra = if ($script:State.Resume) { 0 } else { $BootSize }
-    $required = $Need + $extra
-    $amount = [Math]::Min($windows.Size - $supported, $free - $Iso.Size - $Reserve - $GiB)
-    if ($amount -gt ($Preferred + $extra)) { $amount = $Preferred + $extra + 64MB }
-    $amount = [Math]::Floor($amount / $MiB) * $MiB
-    Write-Log ("shrink amount: {0}" -f $amount)
-    if ($amount -lt $required) { throw 'not enough contiguous room to shrink' }
-    Resize-Partition -DriveLetter C -Size ($windows.Size - $amount)
-    Start-Sleep -Seconds 2
-    $gap = (Get-Disk -Number $windows.DiskNumber).LargestFreeExtent
-    Write-Log "largest free extent after shrink: $gap"
-    if ($gap -lt $required) { throw "free tail is too small: $gap" }
-}
-
-function Invoke-Space {
-    if ($script:State.Prepared) { Write-Log 'unallocated space already prepared'; return }
-    try { Invoke-Shrink; return }
-    catch { Write-Log "shrink failed: $($_.Exception.Message)" }
-    if ($Mode -eq 'check') { throw 'shrink failed' }
-    Write-Log 'consolidating free space, retrying once'
-    & "$env:SystemRoot\System32\defrag.exe" C: /X /H /U | Out-Null
-    Invoke-Shrink
-}
+# ------------------------------------------------------------------ boot partition
 
 function New-BootPartition {
     $disk = $script:State.Disk
@@ -354,6 +322,10 @@ function New-BootPartition {
     $volume = Get-Volume -Partition $part
     if ($volume.FileSystem -ne 'FAT32') { throw "unexpected boot filesystem $($volume.FileSystem)" }
     Write-Log ("boot partition {0} ready" -f $part.PartitionNumber)
+
+    $gap = (Get-Disk -Number $disk.Number).LargestFreeExtent
+    Write-Log "unallocated space left: $gap"
+    if ($gap -lt 25GB) { throw "unallocated space left is too small: $gap" }
     return $volume.Path
 }
 
@@ -597,7 +569,6 @@ Write-Log 'live scripts staged'
 
 if (-not (Test-Image)) { Get-Image }
 
-Invoke-Space
 Install-Loader
 Register-OneShot
 Show-BootList

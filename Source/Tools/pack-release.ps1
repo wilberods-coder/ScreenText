@@ -15,6 +15,13 @@ try {
     Copy-Item (Join-Path $Build 'Setup.exe') (Join-Path $stage 'Setup.exe')
     $hash = (Get-FileHash (Join-Path $Build 'Setup.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  Setup.exe" | Set-Content -Encoding ascii (Join-Path $stage 'Setup.exe.sha256')
+
+    $utility = Join-Path $Build 'RemoveLinux.exe'
+    if (Test-Path -LiteralPath $utility) {
+        Copy-Item $utility (Join-Path $stage 'RemoveLinux.exe')
+        $utilityHash = (Get-FileHash $utility -Algorithm SHA256).Hash.ToLowerInvariant()
+        "$utilityHash  RemoveLinux.exe" | Set-Content -Encoding ascii (Join-Path $stage 'RemoveLinux.exe.sha256')
+    }
     Copy-Item (Join-Path $root 'README.md') (Join-Path $stage 'README.md')
     Copy-Item -Recurse $source (Join-Path $stage 'Source')
     Remove-Item -Recurse -Force (Join-Path $stage 'Source\Build') -ErrorAction SilentlyContinue

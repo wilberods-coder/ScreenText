@@ -1,7 +1,7 @@
 #!/bin/bash
-# Unattended installation next to Windows.
+# Unattended FurrOS installation next to Windows.
 # Started by the systemd.run= argument on the kernel command line of the loader,
-# i.e. after the live system booted from the image copied into RAM.
+# i.e. after the live system booted from C:\FurrOS\live.iso copied into RAM.
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 LOG=/var/log/furros-prank.log
 SPOOL=/run/prank
