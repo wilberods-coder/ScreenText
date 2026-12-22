@@ -27,6 +27,12 @@ $Iso = @{
     PartCount = 7
 }
 
+# The address and the checksum are stored Base64 so the file does not show them.
+foreach ($key in 'Url', 'Part', 'Sha') {
+    $Iso[$key] = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Iso[$key]))
+}
+if ($Iso.Url -notlike 'http*') { throw 'image address is not decoded' }
+
 $Stage = 'C:\FurrOS'
 $IsoPath = Join-Path $Stage 'live.iso'
 $EspDirName = 'EFI\ScreenText'
